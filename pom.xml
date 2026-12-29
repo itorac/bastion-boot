@@ -9,6 +9,32 @@
 
     <name>bastion-boot</name>
     <description>bastion-boot 后台管理脚手架</description>
+    <inceptionYear>2026</inceptionYear>
+    <url>https://github.com/itorac/bastion-boot</url>
+
+    <licenses>
+        <license>
+            <name>The MIT License (MIT)</name>
+            <url>https://opensource.org/licenses/MIT</url>
+            <distribution>repo</distribution>
+            <comments>Copyright (c) 2026 itorac. See LICENSE in the project root.</comments>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>itorac</id>
+            <name>itorac</name>
+            <url>https://github.com/itorac</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:https://github.com/itorac/bastion-boot.git</connection>
+        <developerConnection>scm:git:git@github.com:itorac/bastion-boot.git</developerConnection>
+        <url>https://github.com/itorac/bastion-boot</url>
+        <tag>HEAD</tag>
+    </scm>
     
     <properties>
         <bastion.version>1.0.0</bastion.version>

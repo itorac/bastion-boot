@@ -315,3 +315,14 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 - 生产安全加固：BCrypt 密码平滑升级（旧 MD5 首次登录自动升级）、CSRF 默认开启、POST 登出、单 IP 登录失败限流、Actuator 健康检查、生产密钥启动 fail-fast、DataScope 白名单校验与角色权限批量查询。
 - 已内置 8 个单元测试（密码升级、权限通配、数据权限白名单、缓存存储、登录限流、JSON 日期一致性）与 GitHub Actions CI（`mvn -B verify`）；本地验证执行 `mvn clean verify`。
 - 如需扩展业务能力，建议新增独立可选模块（如 `bastion-cms`、`bastion-portal`）并挂载到 `bastion-app`，避免污染核心底座。
+
+## 许可
+
+本项目采用 [MIT License](LICENSE) 开源，版权归 `itorac`（2026）所有。
+
+你可以自由使用、复制、修改、合并、发布、分发、再授权及商业使用本项目，但须保留版权声明与许可文本；软件按「现状」提供，不附带任何明示或暗示的担保。
+
+- 项目仓库：<https://github.com/itorac/bastion-boot>
+- Maven 元数据：`pom.xml` 已声明 `<licenses>`、`<developers>`、`<scm>`，发布至仓库时会自动携带 MIT 许可信息。
+- 第三方依赖：Spring Boot、Spring Security、MyBatis、Druid、Thymeleaf 等依赖各自遵循其原始许可（多为 Apache-2.0 / MIT / BSD），请以各依赖随附许可为准；本项目 MIT 许可不覆盖第三方组件。
+- 若用于二次分发或闭源产品，保留项目根目录 `LICENSE` 与版权声明即可满足 MIT 义务；如需更换版权主体，同步修改 `LICENSE`、`README.md` 与 `pom.xml` 三处。
