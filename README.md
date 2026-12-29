@@ -1,0 +1,317 @@
+<h1 align="center" style="margin: 30px 0 30px; font-weight: bold;">磐石 Bastion Boot v1.0.0</h1>
+<h4 align="center">基于 Spring Boot 的安全加固型多语言企业级后台管理脚手架</h4>
+
+## 系统简介
+
+磐石（Bastion Boot）是一套基于 Spring Boot 构建的后台管理脚手架，内置用户、角色、部门、菜单、字典、参数、通知公告、操作日志、登录日志、在线用户、服务监控、缓存监控与连接池监控等基础能力，并提供细粒度的权限控制与数据范围隔离。
+
+项目按**多模块脚手架**组织：`bastion-core` 沉淀通用工具与框架底座，`bastion-manage` 承载后台业务与页面，`bastion-app` 作为唯一启动入口。新项目可直接基于本仓库套用、裁剪与扩展。
+
+## 技术选型
+
+| 层次 | 技术 |
+|------|------|
+| 核心框架 | Spring Boot 4.2.1（Spring Framework 7.1.1 / Java 27） |
+| Web 容器 | Tomcat 11（由 `spring-boot-starter-web` 引入） |
+| 安全框架 | Spring Security 7.2.1（Session 会话认证 + `@PreAuthorize` 方法级权限） |
+| 本地缓存 | Caffeine 3.3.1（字典/参数缓存、权限缓存、登录重试锁定） |
+| 模板引擎 | Thymeleaf 3.1.7 |
+| 持久层 | MyBatis 3.5.19（`mybatis-spring-boot-starter` 4.1.0）+ PageHelper 6.1.1（`pagehelper-spring-boot-starter` 4.1.1） |
+| 数据库连接池 | Druid 1.2.28（`druid-spring-boot-4-starter`） |
+| 数据库 | MySQL 8.0+ |
+| JSON | Jackson 3.1.9（`tools.jackson`） |
+| 并发模型 | JDK 27 虚拟线程（Virtual Threads） |
+| 对象映射 | Lombok（`@Data` / `@Slf4j`） |
+
+## Spring Boot 4 升级要点
+
+项目已从 Spring Boot 3.5.16 升级至 **Spring Boot 4.2.1**（Spring Framework 7.1.1 / Tomcat 11），主要适配如下：
+
+| 变更项 | 升级前 | 升级后 |
+|--------|--------|--------|
+| 核心框架 | Spring Boot 3.5.16 | Spring Boot 4.2.1 |
+| AOP Starter | `spring-boot-starter-aop` | `spring-boot-starter-aspectj`（Boot 4 更名） |
+| Druid Starter | `druid-spring-boot-3-starter` | `druid-spring-boot-4-starter`，配置类包名改为 `com.alibaba.druid.spring.boot4.autoconfigure` |
+| 安全框架 | Apache Shiro 3.0.2 | Spring Security 7.2.1（Session 认证，详见下方安全迁移说明） |
+| MyBatis | `mybatis-spring-boot-starter` 3.0.5 | 4.1.0 |
+| PageHelper | `pagehelper-spring-boot-starter` 2.1.1 | 4.1.1 |
+| Jackson | Jackson 2（`com.fasterxml.jackson`） | Jackson 3（`tools.jackson`）：`JSON`/`JSONObject`/脱敏序列化器已迁移；注解仍使用 `com.fasterxml.jackson.annotation` |
+| 自动配置包 | `org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration` | `org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration` |
+| Lombok | 1.18.30 | 1.18.48 |
+| 其他依赖 | — | OSHI 7.9.1、POI 6.0.1 |
+
+> 升级后已通过 JDK 27 `mvn clean verify` 全量构建与单元测试验证；应用启动可正常进入 Spring 上下文与 Banner 输出，连接本地 MySQL 需按环境提供 `DB_PASSWORD`。
+
+## 安全框架迁移（Shiro → Spring Security）
+
+项目已将安全层由 Apache Shiro 3.0.2 完整迁移至 **Spring Security 7.2.1 + Session**，保留原有登录业务逻辑与旧密码算法：
+
+| 能力 | 迁移前（Shiro） | 迁移后（Spring Security） |
+|------|----------------|---------------------------|
+| 登录认证 | `UserRealm` + `UsernamePasswordToken` | `BastionAuthenticationProvider` 复用 `SysLoginService`（保留验证码、密码重试锁定、用户/角色状态校验、登录日志） |
+| 密码算法 | `MD5(loginName+password+salt)` | 原样保留，已有账号无需重置密码 |
+| 会话与在线用户 | `OnlineSessionDAO` + `sys_user_online` 表（序列化会话同步 DB） | 标准 `HttpSession` + `SessionRegistry`（内存实时枚举在线用户，已移除 `sys_user_online` 表） |
+| 单设备登录 / 强退 | `KickoutSessionFilter`、`OnlineSessionFilter` | `maximumSessions` + `ConcurrentSessionFilter` + `SessionRegistry.expireNow()` |
+| 方法级权限 | `@RequiresPermissions`（117 处） | `@PreAuthorize("@ss.hasPermi('...')")`（管理员支持 `*:*:*` 通配） |
+| 模板按钮权限 | `shiro:hasPermission`（12 个模板 42 处） | `th:if="${@permission.isPermitted('...')}"`，保留 `permission.hasPermi` 用法 |
+| RememberMe | `CustomCookieRememberMeManager` | `TokenBasedRememberMeServices`（`remember-me` Cookie，默认 30 天） |
+| 验证码 / CSRF | `CaptchaValidateFilter` / `CsrfValidateFilter` | `CaptchaService`（登录/注册接口校验）；CSRF 过滤器默认开启，前端 POST 自动携带 `X-CSRF-Token` |
+| 本地缓存 | Shiro Cache / EhCache | Caffeine（`CacheUtils` 字典/参数缓存、权限缓存、登录重试缓存） |
+| 配置项 | `shiro.*` | `bastion.security.*`（登录地址、验证码、RememberMe、最大会话数等） |
+
+安全配置项（`application.yml` 的 `bastion.security`）：
+
+| 配置项 | 说明 | 默认值 |
+|--------|------|--------|
+| `bastion.security.login-url` / `unauthorized-url` / `index-url` | 登录、无权限、首页地址 | `/manage/login` / `/manage/unauth` / `/manage/index` |
+| `bastion.security.captcha-enabled` / `captcha-type` | 验证码开关与类型（math/char），可用 `BASTION_CAPTCHA_ENABLED` 覆盖 | `true` / `math` |
+| `bastion.security.remember-me-enabled` | 是否开启记住我 | `true` |
+| `bastion.security.remember-me-key` | RememberMe 签名密钥，生产务必设置固定值 `BASTION_REMEMBER_ME_KEY`；为空时每次启动随机生成 | 空 |
+| `bastion.security.remember-me-validity-days` | 记住我有效期（天） | `30` |
+| `bastion.security.max-session` | 同一用户最大会话数，`-1` 不限制，`1` 为单设备登录（后登录踢出前者），可用 `BASTION_MAX_SESSION` 覆盖 | `-1` |
+| `csrf.enabled` / `csrf.whites` | CSRF 校验开关与白名单（POST 需携带 `X-CSRF-Token`，登录/注册接口除外；退出登录为 POST） | `true` / `/druid` |
+| `bastion.security.require-remember-me-key` | 生产环境强制检查固定 RememberMe 密钥，未配置则启动失败 | `false` |
+| `bastion.security.login-max-attempts-per-ip` | 单 IP 10 分钟内最大登录失败次数（单机内存 / 多实例 Redis 共享） | `30` |
+| `bastion.cluster.mode` | 部署模式：`single`（默认，无需 Redis）/ `cluster`（多实例，需 Redis） | `single` |
+| `bastion.security.hsts-enabled` | HTTPS 环境开启 HSTS 响应头 | `false` |
+
+> 会话 Cookie 默认 `HttpOnly`、`SameSite=Lax`，超时 30 分钟；登录后通过 `changeSessionId` 防护会话固定攻击。
+
+## 内置功能
+
+1. 用户管理：系统用户配置与维护
+2. 部门管理：组织机构树形管理，支持数据权限
+3. 菜单管理：系统菜单、操作权限、按钮权限标识配置
+4. 角色管理：角色菜单权限分配与数据范围划分
+5. 字典管理：常用固定数据维护
+6. 参数管理：系统动态参数配置
+7. 通知公告：公告发布与已读状态跟踪
+8. 操作日志：正常操作与异常日志记录查询
+9. 登录日志：登录记录与异常登录查询
+10. 在线用户：当前活跃用户状态监控
+11. 服务监控：CPU、内存、磁盘、JVM 等运行指标
+12. 缓存监控：缓存查询与清理
+13. 连接池监控：数据库连接池状态与慢 SQL 分析
+
+后台界面支持中英文切换（`static/bastion/js/admin-i18n.js` 词典实时翻译），登录/注册页品牌文案可通过「系统管理 → 参数设置」中的 `login.*` 参数配置。
+
+## 模块结构
+
+```
+Bastion Boot
+├── bastion-core        核心底座：通用工具 + 框架层(Spring Security 安全/AOP/配置) + 系统业务(domain/mapper/service)
+├── bastion-manage      后台管理：后台 Controller + 后台页面模板 + 静态资源
+└── bastion-app         启动入口：唯一启动类 + 全局配置，聚合 bastion-manage
+```
+
+依赖关系：`bastion-app → bastion-manage → bastion-core`。
+
+| 模块 | Maven 坐标 | 产物 |
+|------|------------|------|
+| 父工程 | `com.bastion:bastion-boot:1.0.0` | `pom` |
+| 核心底座 | `com.bastion:bastion-core` | `bastion-core.jar` |
+| 后台管理 | `com.bastion:bastion-manage` | `bastion-manage.jar` |
+| 启动入口 | `com.bastion:bastion-app` | `bastion-app/target/bastion-app.jar` |
+
+## 快速开始
+
+### 环境要求
+
+- JDK 27
+- Maven 3.6+
+- MySQL 8.0+
+
+### 配置
+
+数据库口令通过环境变量 `DB_PASSWORD` 注入，不写入配置文件；其他连接参数可用 `DB_URL` / `DB_USER` 覆盖。生产环境务必同时设置 `DRUID_PASSWORD`、`DRUID_ALLOW` 与 `BASTION_REMEMBER_ME_KEY`，并开启 `BASTION_REQUIRE_REMEMBER_ME_KEY=true` 实现启动 fail-fast；详见 `.env.example`。
+
+```bash
+export DB_URL="jdbc:mysql://localhost:3306/bastion?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8"
+export DB_USER=root
+export DB_PASSWORD=your_password
+```
+
+### 初始化数据库
+
+SQL 脚本位于 `sql/` 目录：
+
+| 脚本 | 说明 |
+|------|------|
+| `sql/bastion_schema.sql` | 幂等建表脚本（15 张系统基础表，`CREATE TABLE IF NOT EXISTS`，可安全重跑） |
+| `sql/bastion_schema_drop.sql` | 仅开发环境使用的清库脚本（**切勿在生产执行**） |
+| `sql/migrations/V2__bcrypt_password.sql` | 已有数据库升级：扩容 `sys_user.password` 至 100 以容纳 BCrypt 哈希 |
+| `sql/bastion_data.sql` | 初始化数据（菜单权限、字典、参数等系统基础数据） |
+
+```bash
+mysql -uroot -p -e "CREATE DATABASE bastion DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+mysql -uroot -p bastion < sql/bastion_schema.sql
+mysql -uroot -p bastion < sql/bastion_data.sql
+```
+
+> 已有数据库升级：执行 `sql/migrations/V2__bcrypt_password.sql` 扩容密码字段；建表脚本已改为 `CREATE TABLE IF NOT EXISTS`，不再带 `drop table`，可安全重跑。
+
+### 构建与启动
+
+```bash
+# 需使用 JDK 27（JAVA_HOME 指向 JDK 27）
+mvn clean package -DskipTests
+java -jar bastion-app/target/bastion-app.jar
+```
+
+或在 IDEA 中直接运行 `com.bastion.BastionApplication` 主类。
+
+默认账号：`admin / 123456`（演示库口令与登录口令一致，生产请修改）
+
+生产部署可使用 `bastion.sh` / `bastion.bat`（start / stop / restart / status），默认启动同目录下的 `bastion-app.jar`，已预置 G1GC、2G 堆、OOM 退出等 JVM 参数；Docker 部署见 `Dockerfile` 与 `docker-compose.yml`（`./install.sh init` 可一键生成 `.env`、构建并启动容器）。
+
+## 脚手架复用清单
+
+本系统按**单租户**设计：一个项目一套部署。基于本脚手架创建新项目时，按以下清单替换即可，无需改动代码结构。
+
+### 1. 工程标识
+
+| 位置 | 说明 |
+|------|------|
+| 根 `pom.xml` | `artifactId` / `name` / `description`（当前为 `bastion-boot`） |
+| 各子模块 `pom.xml` | `parent` 中的父工程坐标 |
+| Java 包名 | 当前为 `com.bastion`，可按项目重命名 |
+| `application.yml` | `bastion.name`、`bastion.version`、`bastion.profile` |
+| `banner.txt` | 启动 Banner 文案 |
+
+### 2. 数据库
+
+```bash
+mysql -uroot -p -e "CREATE DATABASE bastion DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;"
+mysql -uroot -p bastion < sql/bastion_schema.sql
+mysql -uroot -p bastion < sql/bastion_data.sql
+```
+
+> 已有数据库升级：执行 `sql/migrations/V2__bcrypt_password.sql` 扩容密码字段；建表脚本已改为 `CREATE TABLE IF NOT EXISTS`，不再带 `drop table`，可安全重跑。
+
+修改 `bastion-app/src/main/resources/application-druid.yml` 中 `master.url` 的库名（如 `bastion` 改为项目专属库名）。
+
+### 3. 品牌文案
+
+登录/注册页的品牌名、标语、能力列表已配置化，登录后台在「系统管理 → 参数设置」中维护以下参数即可（每种语言一个键，未配置时回退内置默认值）：
+
+| 参数键 | 说明 |
+|--------|------|
+| `login.brand` / `login.brand.en` | 品牌名称（中文/英文） |
+| `login.slogan` / `login.slogan.en` | 标语（中文/英文） |
+| `login.capabilities` / `login.capabilities.en` | 能力列表，每行一条（中文/英文） |
+
+其余文案位置加了 `<!-- BRAND -->` 注释标记，全局搜索 `BRAND` 即可定位：
+
+| 文件 | 位置 |
+|------|------|
+| `templates/login.html` | 页面标题、description、Logo 文字、欢迎语 |
+| `templates/register.html` | 页面标题、description、Logo 文字、欢迎语 |
+| `templates/index.html`、`index-topnav.html` | 页面标题 |
+| `templates/main.html` | 系统介绍、平台能力文案 |
+| `static/favicon.ico` | 浏览器图标（如需定制） |
+
+### 4. 初始数据
+
+登录后台后在「系统管理」中维护用户、角色、菜单、部门、字典与参数。
+
+## 安全加固与代码独立性
+
+代码为完全独立的 Bastion 体系：
+
+**关于 `rx` / `ry`**：它们是 SVG 规范的标准几何属性（`<rect>`、`<ellipse>` 的水平/垂直圆角半径，源自 radius-x / radius-y；`<radialGradient>` 的焦点属性 `fx` / `fy` 同为 SVG 标准属性），必须保持标准写法（如 `rx="1"`、`ry='1.15'`），否则浏览器不识别圆角、图元退化为直角。`bastion`、`country`、`matrix` 等单词内部包含 `ry` / `rx` 的同样不改；第三方压缩库（`echarts-all.min.js`）与二进制内部数据不属项目自有代码。可用以下命令一键校验（无输出即 PASS）：
+
+
+| 加固项 | 实现 | 配置项 |
+|--------|------|--------|
+| XSS 过滤 | `xss.urlPatterns` 对齐真实后台路径 `/manage/*`，排除上传与登录/注册 | `xss.enabled` / `xss.excludes` / `xss.urlPatterns` |
+| 异常外泄防护 | 未知异常默认返回「系统繁忙，请稍后重试」，堆栈仅写日志；业务异常保留明确提示 | `bastion.security.expose-exception-detail`（默认 `false`） |
+| Druid 监控台 | 默认仅 `127.0.0.1` 访问，非默认账号与非弱口令默认值，禁用多语句执行 | `DRUID_ALLOW` / `DRUID_USERNAME` / `DRUID_PASSWORD` / `DRUID_STAT_VIEW_ENABLED` |
+| 优雅停机 | 应用关闭时由 `ShutdownManager` 执行资源清理 | 内置 |
+| 认证与会话 | Spring Security Session 认证，Cookie `HttpOnly` + `SameSite=Lax`，登录后 `changeSessionId` 防会话固定 | `bastion.security.*` / `server.servlet.session.*` |
+| 方法级权限 | `@PreAuthorize("@ss.hasPermi('...')")`，管理员 `*:*:*` 通配，拒绝时按 Ajax/页面分别返回 JSON 或无权限页 | `bastion.security.*` |
+| 在线用户与强退 | `SessionRegistry` 实时维护在线会话，支持单设备踢出与管理员强制下线 | `bastion.security.max-session` |
+| RememberMe | `TokenBasedRememberMeServices`，生产请设置固定密钥 `BASTION_REMEMBER_ME_KEY` | `bastion.security.remember-me-*` |
+| CSRF 校验 | 默认开启，校验 `X-CSRF-Token` 与 Session 令牌；退出登录为 POST | `csrf.enabled` / `csrf.whites` |
+| 生产模板缓存 | 默认开启，开发调试可设 `THYMELEAF_CACHE=false` | `THYMELEAF_CACHE` |
+
+## 部署模式：单机默认 / 多实例开关
+
+项目通过 `bastion.cluster.mode` 与 `application-cluster.yml` 支持双模式，**默认单实例启动完全不连接 Redis**：
+
+| 能力 | `single`（默认） | `cluster`（多实例） |
+|------|------------------|---------------------|
+| 会话存储 | 容器 HttpSession（内存） | Spring Session Redis（`bastion:session:*`） |
+| 在线用户 / 并发会话 / 强退 | `SessionRegistryImpl` + `LocalOnlineUserProvider` | `SpringSessionBackedSessionRegistry` + `RedisOnlineUserProvider`（跨节点可见与强退） |
+| 字典/参数/权限/重试计数/IP 限流 | `CaffeineCacheStore` | `RedisCacheStore`（`bastion:cache:*` 共享） |
+| 文件上传 | 本地磁盘 `${BASTION_UPLOAD_PATH}` | 需挂载共享卷（NFS / 云盘）或对接对象存储 |
+| 外部依赖 | 仅 MySQL | MySQL + Redis |
+
+**切换为多实例**：
+1. 启动 Redis（如 `docker compose --profile cluster up -d redis`）；
+2. 启动每个应用实例时激活 `cluster` profile 与开关：
+   ```bash
+   BASTION_CLUSTER_MODE=cluster REDIS_HOST=... REDIS_PORT=6379 \
+     java -jar bastion-app.jar --spring.profiles.active=druid,cluster --bastion.cluster.mode=cluster
+   ```
+3. 所有实例指向同一 MySQL 与 Redis；`BASTION_UPLOAD_PATH` 指向共享存储；
+4. 前置负载均衡开启会话保持并非必须（会话已共享），但需透传 `X-Forwarded-For` 以便 IP 限流准确。
+
+**取舍**：多实例模式比单机多一个 Redis 依赖与共享文件存储要求，但避免将来业务扩容时重写会话与缓存层；默认关闭保证脚手架零成本本地开发。
+
+## 数据库迁移与日志
+
+- **Flyway**：`bastion-app/src/main/resources/db/migration/` 下 `V1__init.sql`（完整表结构与基础数据）、`V2__bcrypt_password.sql`（密码列扩容）。启动自动执行；对已有库配置 `baseline-on-migrate=true`、`baseline-version=1`，只会补跑 V2。手动初始化脚本仍保留于 `sql/`，`sql/bastion_schema_drop.sql` 仅开发重置用。
+- **结构化日志**：`logback-spring.xml` 输出 JSON（含 `traceId`），同时写入 `${BASTION_LOG_PATH:-./logs}/bastion-app.log` 并按天滚动；`TraceIdFilter` 写入 MDC 与响应头 `X-Request-Id`。
+- **安全响应头**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy`、`Permissions-Policy`；HTTPS 环境可设 `BASTION_HSTS_ENABLED=true` 开启 HSTS（CSP 因历史内联脚本建议在前置 Nginx 按策略配置）。
+
+## 运行参数与性能
+
+| 优化项 | 配置 / 实现 |
+|--------|-------------|
+| 虚拟线程 | `spring.threads.virtual.enabled=true`，降低并发线程内存开销 |
+| Tomcat | `max-connections=10000`、`accept-count=1000`、`threads.max=400` |
+| Druid | `maxActive=100`、`initialSize=5`、`minIdle=10` |
+| JVM | G1GC、初始/最大堆 2048m、`ExitOnOutOfMemoryError`、`DisableExplicitGC` |
+| 日志 | 生产级别 `info`，JSON 结构化输出 + `traceId` + 滚动文件 |
+| 健康检查 | Actuator `/actuator/health`、`/actuator/info`，Dockerfile 已配置 HEALTHCHECK |
+
+## 多语言（国际化）
+
+系统内置后台中英文双语（默认中文），语言识别与切换规则：
+
+- **识别优先级**：`?lang=zh|en` → Session/Cookie（`bastion_lang`）→ 浏览器 `Accept-Language` → 网关/代理国家请求头（`CF-IPCountry`、`CloudFront-Viewer-Country`、`X-Country-Code`、`X-Region-Code`）→ 服务器默认 Locale → 默认语言 `zh`。
+- **登录/注册入口**固定默认语言（中文），避免英文浏览器直接打开登录页变英文；通过 `?lang=en` 显式切换仍生效。进入后台后按访问环境自动识别。
+- **切换入口**：登录页与首页顶栏提供语言下拉框；切换后写入 Session 与 `bastion_lang` Cookie，后续请求持续生效。
+- **翻译来源**：
+  - 服务端校验/异常消息：`bastion-core/src/main/resources/i18n/messages.properties` 与 `messages_en.properties`（由 `MessageUtils` 按当前 Locale 解析）。
+  - 后台页面文案：`static/bastion/js/admin-i18n.js` 词典实时翻译（覆盖菜单、按钮、表单标签、校验提示、弹窗与表格分页）；新增页面文案可在该词典增量补充。
+  - 登录/注册页品牌文案：由 `sys_config` 的 `login.*.zh` / `login.*.en` 参数提供，可在「系统管理 → 登录页配置」中维护。
+  - 后台菜单/目录英文名：由 `sys_menu_i18n` 表提供，非默认语言访问时自动替换菜单名称；未配置翻译的菜单回退中文。
+
+**新增语言（如日语 `ja`）**：
+1. `application.yml` 的 `bastion.i18n.locales` 增加 `ja`（`code` / `tag` / `label`）；如需覆盖自动识别，可配置 `bastion.i18n.server-default-lang` 或 `region-languages`。
+2. `bastion-core/src/main/resources/i18n/` 增加 `messages_ja.properties`。
+3. `static/bastion/js/admin-i18n.js` 增量补充日语词条；登录页文案按 `login.*.ja` 维护。
+
+新增语言无需修改表结构或 Java 代码（按需在 `sys_menu_i18n` 录入对应语言的菜单名即可）。当前项目只保留后台管理国际化，不包含门户 URL 前缀语言、CMS 内容多语言翻译表与多币种价格换算。
+
+## 数据权限
+
+系统通过 `@DataScope` 注解结合 AOP 切面实现数据权限过滤，支持五级数据范围：
+
+- 全部数据权限
+- 自定义数据权限
+- 本部门数据权限
+- 本部门及以下数据权限
+- 仅本人数据权限
+
+超级管理员不受数据权限限制。
+
+## 当前裁剪状态与扩展
+
+- 数据库脚本为 15 张系统基础表，代码与初始化数据保持一致；
+- 安全层已完成 Spring Security 改造并回归验证：登录/退出、密码重试锁定与解锁、权限拒绝与管理员通配、模板按钮显隐、单设备踢人、强制下线、记住我、验证码、CSRF、注册、修改密码、在线用户与缓存监控。
+- 后台国际化能力（中英文自动识别与切换、`messages*.properties` 服务端消息、`admin-i18n.js` 前端词典、`login.*.zh/en` 登录页配置）与 `bastion-dev_springboot4` 的非 CMS 部分保持一致；门户/栏目/内容多语言与多币种未迁移。
+- 生产安全加固：BCrypt 密码平滑升级（旧 MD5 首次登录自动升级）、CSRF 默认开启、POST 登出、单 IP 登录失败限流、Actuator 健康检查、生产密钥启动 fail-fast、DataScope 白名单校验与角色权限批量查询。
+- 已内置 8 个单元测试（密码升级、权限通配、数据权限白名单、缓存存储、登录限流、JSON 日期一致性）与 GitHub Actions CI（`mvn -B verify`）；本地验证执行 `mvn clean verify`。
+- 如需扩展业务能力，建议新增独立可选模块（如 `bastion-cms`、`bastion-portal`）并挂载到 `bastion-app`，避免污染核心底座。
