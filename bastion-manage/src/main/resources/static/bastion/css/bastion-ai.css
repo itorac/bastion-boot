@@ -331,7 +331,7 @@ textarea.form-control {
     color: var(--ai-text-2) !important;
     font-weight: 600;
 }
-.input-group-addon {
+.input-group-text {
     background: rgba(116, 132, 189, .10) !important;
     border: 1px solid var(--ai-line-strong) !important;
     color: #a9bdd6 !important;
