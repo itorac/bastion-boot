@@ -2,13 +2,14 @@ package com.bastion.system.mapper;
 
 import java.util.List;
 import com.bastion.system.domain.SysNotice;
+import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 
 /**
  * 公告 数据层
  * 
  * @author itorac
  */
-public interface SysNoticeMapper
+public interface SysNoticeMapper extends BaseMapper<SysNotice>
 {
     /**
      * 查询公告信息

@@ -7,6 +7,8 @@ import jakarta.validation.constraints.Size;
 import com.bastion.common.annotation.Excel;
 import com.bastion.common.annotation.Excel.ColumnType;
 import com.bastion.common.core.domain.BaseEntity;
+import com.baomidou.mybatisplus.annotation.TableId;
+import com.baomidou.mybatisplus.annotation.IdType;
 
 /**
  * 参数配置表 sys_config
@@ -21,6 +23,7 @@ public class SysConfig extends BaseEntity
 
     /** 参数主键 */
     @Excel(name = "参数主键", cellType = ColumnType.NUMERIC)
+    @TableId(value = "config_id", type = IdType.AUTO)
     private Long configId;
 
     /** 参数名称 */
