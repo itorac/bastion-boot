@@ -314,7 +314,7 @@ public class SysMenuServiceImpl implements ISysMenuService
         {
             Ztree ztree = new Ztree();
             ztree.setId(menu.getMenuId());
-            ztree.setpId(menu.getParentId());
+            ztree.setPId(menu.getParentId());
             ztree.setName(transMenuName(menu, permsFlag));
             ztree.setTitle(menu.getMenuName());
             if (isCheck)
