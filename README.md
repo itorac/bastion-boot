@@ -22,6 +22,17 @@
 
 项目按**多模块脚手架**组织：`bastion-core` 沉淀通用工具与框架底座，`bastion-manage` 承载后台业务与页面，`bastion-app` 作为唯一启动入口。新项目可直接基于本仓库套用、裁剪与扩展。
 
+## 近期更新（2026-12-31）
+
+| 类别 | 更新内容 |
+|------|----------|
+| 运行时 | 由 JDK 27 回落至 **JDK 25 LTS**（长期支持），`Dockerfile` 基础镜像同步为 `eclipse-temurin:25-jre-alpine` |
+| 前端 A 层 | jQuery 3.8.0、jQuery Validation 1.22.1、Layui 2.14.0、bootstrap-table 1.28.0、ECharts 6.1.0、Summernote 0.10.2、Select2 4.2.0 |
+| 前端 B 层 | Bootstrap 3.4.1 → **5.3.9**、Font Awesome 4.7.0 → **6.7.2 LTS**，模板/JS/CSS 批量迁移 `data-bs-*` 与 BS5 类名，图标选择器升级为 1390 个 FA6 图标 |
+| 兼容层 | 新增 `bootstrap3-compat.css` 与 `bootstrap5-bridge.js`，修复登录左右分栏、表单栅格、侧栏菜单折叠、顶部横向菜单与 tab 栏重叠等布局问题 |
+| 后端 | Lombok 统一 **1.18.48**，POJO 全面 `@Data`、日志全面 `@Slf4j`；**MyBatis-Plus 3.5.19** 分页全面替换 PageHelper，全部业务 Mapper 继承 `BaseMapper`，单主键实体补 `@TableId` |
+| 文档 | `docs/images/` 更新为升级后真实运行截图，README 同步技术栈、分页架构与回归结论 |
+
 ## 技术选型
 
 | 层次 | 技术 |
@@ -31,12 +42,12 @@
 | 安全框架 | Spring Security 7.2.1（Session 会话认证 + `@PreAuthorize` 方法级权限） |
 | 本地缓存 | Caffeine 3.3.1（字典/参数缓存、权限缓存、登录重试锁定） |
 | 模板引擎 | Thymeleaf 3.1.7 |
-| 持久层 | MyBatis 3.5.19（`mybatis-spring-boot-starter` 4.1.0）+ PageHelper 6.1.1（`pagehelper-spring-boot-starter` 4.1.1） |
+| 持久层 | MyBatis 3.5.19（`mybatis-spring-boot-starter` 4.1.0）+ MyBatis-Plus 3.5.19（`mybatis-plus-spring-boot4-starter`，分页 / `BaseMapper` / `LambdaQueryWrapper`） |
 | 数据库连接池 | Druid 1.2.28（`druid-spring-boot-4-starter`） |
 | 数据库 | MySQL 8.0+ |
 | JSON | Jackson 3.1.9（`tools.jackson`） |
 | 并发模型 | JDK 25 LTS 虚拟线程（Virtual Threads） |
-| 对象映射 | Lombok（`@Data` / `@Slf4j`） |
+| 对象映射 | Lombok 1.18.48（`@Data` / `@Slf4j`） |
 
 ## Spring Boot 4 升级要点
 
@@ -48,14 +59,14 @@
 | AOP Starter | `spring-boot-starter-aop` | `spring-boot-starter-aspectj`（Boot 4 更名） |
 | Druid Starter | `druid-spring-boot-3-starter` | `druid-spring-boot-4-starter`，配置类包名改为 `com.alibaba.druid.spring.boot4.autoconfigure` |
 | 安全框架 | Apache Shiro 3.0.2 | Spring Security 7.2.1（Session 认证，详见下方安全迁移说明） |
-| MyBatis | `mybatis-spring-boot-starter` 3.0.5 | 4.1.0 |
-| PageHelper | `pagehelper-spring-boot-starter` 2.1.1 | 4.1.1 |
+| MyBatis | `mybatis-spring-boot-starter` 3.0.5 | 4.1.0（MyBatis 3.5.19） |
+| 分页 | `pagehelper-spring-boot-starter` 2.1.1 | 已移除 PageHelper；切换 **MyBatis-Plus 3.5.19** `MybatisPlusInterceptor` + `PaginationInnerInterceptor`（MySQL 方言） |
 | Jackson | Jackson 2（`com.fasterxml.jackson`） | Jackson 3（`tools.jackson`）：`JSON`/`JSONObject`/脱敏序列化器已迁移；注解仍使用 `com.fasterxml.jackson.annotation` |
 | 自动配置包 | `org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration` | `org.springframework.boot.jdbc.autoconfigure.DataSourceAutoConfiguration` |
 | Lombok | 1.18.30 | 1.18.48 |
 | 其他依赖 | — | OSHI 7.9.1、POI 6.0.1 |
 
-> 已在 JDK 25 LTS（`25.0.5.1`）通过 `mvn clean verify` 全量构建、单元测试与启动/页面回归验证；应用启动可正常进入 Spring 上下文与 Banner 输出，连接本地 MySQL 需按环境提供 `DB_PASSWORD`。
+> 已在 JDK 25 LTS（`25.0.5.1`）通过 `mvn clean verify` 全量构建、单元测试与启动/页面回归验证；应用启动可正常进入 Spring 上下文与 Banner 输出，连接本地 MySQL 需按环境提供 `DB_PASSWORD`。2026-12-31 追加 Lombok 1.18.48 统一、MyBatis-Plus 3.5.19 全量分页替换与全部 Mapper 继承 `BaseMapper`。
 
 ## 安全框架迁移（Shiro → Spring Security）
 
@@ -139,9 +150,21 @@
 ## Lombok 与 MyBatis-Plus 支持（2026-12-31）
 
 - **Lombok 1.18.48**：四项目统一版本；实体/VO/DTO 使用 `@Data`（继承基类时配 `@EqualsAndHashCode(callSuper = true)`），日志统一 `@Slf4j`；`@Builder` 仅用于代码内构造的 DTO，避免破坏 MyBatis/Jackson 依赖的无参构造。
-- **MyBatis-Plus 3.5.19 分页**：已彻底移除 PageHelper（依赖、配置与全部 API 调用），分页改由 `MybatisPlusInterceptor` + `PaginationInnerInterceptor`（MySQL 方言）承担；`PageUtils` 构建 MP `Page`（排序经 `SqlUtil` 校验后转为 `OrderItem`），`PageParamInterceptor` 将线程上下文 `Page` 注入查询参数，`BaseController.getDataTable` 从 `Page.total` 取总数。`pageSize` 上限 500、页码下限 1，非法 `orderByColumn` 以业务异常拒绝。
-- **Mapper 全部继承 BaseMapper**：全部业务 Mapper 接口继承 `BaseMapper<Entity>`，单主键实体已标注 `@TableId`（复合主键关联表除外），新代码可直接使用 `selectById`/`selectList`/`insert`/`updateById`/`deleteById` 与 `LambdaQueryWrapper`，无需编写 XML。
-- **兼容性**：存量 80 个 Mapper XML / 725 条 SQL 与 64 处 `startPage()` 调用保持不变；四项目 `mvn clean verify` 与 35 项 HTTP/分页、38 项分页边界与排序过滤、四项目浏览器 UI 冒烟回归全部通过。
+- **MyBatis-Plus 3.5.19 分页**：已彻底移除 PageHelper（依赖、配置与全部 API 调用），分页改由 `MybatisPlusInterceptor` + `PaginationInnerInterceptor`（MySQL 方言，`maxLimit=500`）承担；`PageUtils` 构建 MP `Page`（排序经 `SqlUtil` 校验后转为 `OrderItem`），`PageParamInterceptor` 将线程上下文 `Page` 注入查询参数，`BaseController.getDataTable` 从 `Page.total` 取总数。`pageSize` 上限 500、页码下限 1，非法 `orderByColumn` 以业务异常拒绝。
+- **Mapper 全部继承 BaseMapper**：本项目 **14 个业务 Mapper** 全部继承 `BaseMapper<Entity>`，**10 个单主键实体**标注 `@TableId`（复合主键关联表除外）；新代码可直接使用 `selectById` / `selectList` / `insert` / `updateById` / `deleteById` 与 `LambdaQueryWrapper`，无需编写 XML。
+- **兼容性**：存量 **14 个 Mapper XML / 123 条 SQL / 14 处 `startPage()`** 调用零改动，分页、排序、条件过滤与注入防护行为均已回归验证。
+
+新功能推荐写法（无需 XML）：
+
+```java
+// 实体：@Data + @TableName("biz_xxx") + 主键 @TableId(value = "id", type = IdType.AUTO)
+// Mapper：public interface BizXxxMapper extends BaseMapper<BizXxx> {}
+
+Page<BizXxx> page = new Page<>(1, 10);
+bizXxxMapper.selectPage(page, Wrappers.<BizXxx>lambdaQuery()
+        .like(BizXxx::getName, keyword)
+        .orderByDesc(BizXxx::getCreateTime));
+```
 
 ## 内置功能
 
@@ -183,7 +206,7 @@ Bastion Boot
 
 ### 环境要求
 
-- JDK 25 LTS
+- JDK 25 LTS（已在 `25.0.5.1` 完成 `mvn clean verify` 全量构建、11 个单元测试与启动/页面回归验证）
 - Maven 3.6+
 - MySQL 8.0+
 
@@ -192,7 +215,7 @@ Bastion Boot
 数据库口令通过环境变量 `DB_PASSWORD` 注入，不写入配置文件；其他连接参数可用 `DB_URL` / `DB_USER` 覆盖。生产环境务必同时设置 `DRUID_PASSWORD`、`DRUID_ALLOW` 与 `BASTION_REMEMBER_ME_KEY`，并开启 `BASTION_REQUIRE_REMEMBER_ME_KEY=true` 实现启动 fail-fast；详见 `.env.example`。
 
 ```bash
-export DB_URL="jdbc:mysql://localhost:3306/bastion?useUnicode=true&characterEncoding=utf8&serverTimezone=GMT%2B8"
+export DB_URL="jdbc:mysql://localhost:3306/bastion?useUnicode=true&characterEncoding=utf8&zeroDateTimeBehavior=convertToNull&useSSL=false&serverTimezone=GMT%2B8&allowPublicKeyRetrieval=true"
 export DB_USER=root
 export DB_PASSWORD=your_password
 ```
@@ -379,8 +402,30 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 - 安全层已完成 Spring Security 改造并回归验证：登录/退出、密码重试锁定与解锁、权限拒绝与管理员通配、模板按钮显隐、单设备踢人、强制下线、记住我、验证码、CSRF、注册、修改密码、在线用户与缓存监控。
 - 后台国际化能力（中英文自动识别与切换、`messages*.properties` 服务端消息、`admin-i18n.js` 前端词典、`login.*.zh/en` 登录页配置）与 `bastion-dev_springboot4` 的非 CMS 部分保持一致；门户/栏目/内容多语言与多币种未迁移。
 - 生产安全加固：BCrypt 密码平滑升级（旧 MD5 首次登录自动升级）、CSRF 默认开启、POST 登出、单 IP 登录失败限流、Actuator 健康检查、生产密钥启动 fail-fast、DataScope 白名单校验与角色权限批量查询。
-- 已内置 8 个单元测试（密码升级、权限通配、数据权限白名单、缓存存储、登录限流、JSON 日期一致性）与 GitHub Actions CI（`mvn -B verify`）；本地验证执行 `mvn clean verify`。
+- 已内置 11 个单元测试（7 个测试类：密码升级、权限通配、数据权限白名单、缓存存储、登录限流、JSON 日期一致性、MyBatis-Plus 能力）与 GitHub Actions CI（`mvn -B verify`）；本地验证执行 `mvn clean verify`。
 - 如需扩展业务能力，建议新增独立可选模块（如 `bastion-cms`、`bastion-portal`）并挂载到 `bastion-app`，避免污染核心底座。
+
+## 验证与测试
+
+最近一次完整验证（2026-12-31，JDK 25 LTS `25.0.5.1`）：
+
+| 用例组 | 覆盖内容 | 结果 |
+|--------|----------|------|
+| 构建与单元测试 | `mvn -o -B clean verify`（7 个测试类 / 11 个用例，含 `LoginUserTest`、`MybatisPlusCapabilityTest`） | 通过 |
+| 启动冒烟 | fat jar 启动，日志 `Started BastionApplication`，`/actuator/health` 返回 `UP` | 通过 |
+| HTTP 与分页 | 健康检查、库版本特征、FA6 `wOF2` 字体魔数、列表接口真实分页（`total`/`rows`） | 46/46 + 35/35（四项目合计） |
+| 登录与菜单 | 登录、验证码、CSRF、表单校验、左右分栏、菜单展开/折叠、无下划线 | 52/52（四项目合计） |
+| 全页面巡检 | 本项目 16 个页面（全部菜单页、表单页、监控页与图标选择器）宽度溢出、表单对齐、FA6 字体、JS 零异常 | 16/16（BAD=0） |
+| 逐级菜单点击 | 真实点击切换 12 个功能菜单 | 70/70（四项目合计） |
+| 顶部横向菜单与 tab | 单行 flex、不溢出、多 tab 切换、滚动按钮边界 | 46/46（四项目合计） |
+| 功能与边界 | 表格加载、查询边界、CSRF、layer 弹窗、`pageNum`/`pageSize` 边界、排序注入拒绝 | 24/24 + 38/38（四项目合计） |
+
+快速验证命令：
+
+```bash
+mvn -o -B clean verify                       # 编译 + 单元测试
+java -jar bastion-app/target/bastion-app.jar # 启动后访问 http://127.0.0.1:8080/actuator/health
+```
 
 ## 许可
 
@@ -398,6 +443,6 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 
 - 项目仓库：<https://github.com/itorac/bastion-boot>
 - Maven 元数据：`pom.xml` 已声明 `<inceptionYear>`、`<url>`、`<licenses>`、`<developers>`、`<scm>`，发布至仓库时会自动携带 MIT 许可信息。
-- 第三方依赖：Spring Boot、Spring Security、MyBatis、Druid、Thymeleaf、jQuery、Bootstrap 等依赖各自遵循其原始许可（多为 Apache-2.0 / MIT），详见 `NOTICE` 及各依赖随附许可；本项目 MIT 许可不覆盖第三方组件。
+- 第三方依赖：Spring Boot、Spring Security、MyBatis、MyBatis-Plus、Druid、Thymeleaf、jQuery、Bootstrap 等依赖各自遵循其原始许可（多为 Apache-2.0 / MIT），详见 `NOTICE` 及各依赖随附许可；本项目 MIT 许可不覆盖第三方组件。
 - 项目来源：`bastion-boot` 由同一作者基于 `foundry-boot` 演进而来，详见 `NOTICE`。
 - 如需更换版权主体，同步修改 `LICENSE`、`NOTICE`、`README.md` 与 `pom.xml` 四处。
