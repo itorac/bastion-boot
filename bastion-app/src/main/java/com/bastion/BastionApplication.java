@@ -19,7 +19,7 @@ public class BastionApplication
     {
         SpringApplication.run(BastionApplication.class, args);
         log.info("============================================");
-        log.info("  后台管理系统启动成功");
+        log.info("bastion boot后台管理系统启动成功");
         log.info("============================================");
     }
 }
