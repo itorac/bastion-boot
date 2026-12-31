@@ -26,7 +26,7 @@
 
 | 层次 | 技术 |
 |------|------|
-| 核心框架 | Spring Boot 4.2.1（Spring Framework 7.1.1 / Java 27） |
+| 核心框架 | Spring Boot 4.2.1（Spring Framework 7.1.1 / Java 25 LTS） |
 | Web 容器 | Tomcat 11（由 `spring-boot-starter-web` 引入） |
 | 安全框架 | Spring Security 7.2.1（Session 会话认证 + `@PreAuthorize` 方法级权限） |
 | 本地缓存 | Caffeine 3.3.1（字典/参数缓存、权限缓存、登录重试锁定） |
@@ -35,7 +35,7 @@
 | 数据库连接池 | Druid 1.2.28（`druid-spring-boot-4-starter`） |
 | 数据库 | MySQL 8.0+ |
 | JSON | Jackson 3.1.9（`tools.jackson`） |
-| 并发模型 | JDK 27 虚拟线程（Virtual Threads） |
+| 并发模型 | JDK 25 LTS 虚拟线程（Virtual Threads） |
 | 对象映射 | Lombok（`@Data` / `@Slf4j`） |
 
 ## Spring Boot 4 升级要点
@@ -55,7 +55,7 @@
 | Lombok | 1.18.30 | 1.18.48 |
 | 其他依赖 | — | OSHI 7.9.1、POI 6.0.1 |
 
-> 升级后已通过 JDK 27 `mvn clean verify` 全量构建与单元测试验证；应用启动可正常进入 Spring 上下文与 Banner 输出，连接本地 MySQL 需按环境提供 `DB_PASSWORD`。
+> 已在 JDK 25 LTS（`25.0.5.1`）通过 `mvn clean verify` 全量构建、单元测试与启动/页面回归验证；应用启动可正常进入 Spring 上下文与 Banner 输出，连接本地 MySQL 需按环境提供 `DB_PASSWORD`。
 
 ## 安全框架迁移（Shiro → Spring Security）
 
@@ -176,7 +176,7 @@ Bastion Boot
 
 ### 环境要求
 
-- JDK 27
+- JDK 25 LTS
 - Maven 3.6+
 - MySQL 8.0+
 
@@ -212,7 +212,7 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 ### 构建与启动
 
 ```bash
-# 需使用 JDK 27（JAVA_HOME 指向 JDK 27）
+# 需使用 JDK 25 LTS（JAVA_HOME 指向 JDK 25）
 mvn clean package -DskipTests
 java -jar bastion-app/target/bastion-app.jar
 ```

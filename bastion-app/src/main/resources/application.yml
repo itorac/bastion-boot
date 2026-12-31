@@ -115,7 +115,7 @@ user:
 
 # Spring配置
 spring:
-  # JDK 27 虚拟线程：轻量级线程替代平台线程，降低内存占用、提升并发吞吐
+  # JDK 25 虚拟线程：轻量级线程替代平台线程，降低内存占用、提升并发吞吐
   threads:
     virtual:
       enabled: true
