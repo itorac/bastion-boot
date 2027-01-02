@@ -54,6 +54,7 @@
 | 清理 | 删除无模板、无调用的 `SysRoleController#selectMenuTree` 端点（原请求返回 500）；修复用户新增 / 编辑 / 授权页按钮区 `offset-sm-5 col-sm-10`（5+10 超出 12 列栅格）导致的 383px 横向溢出 |
 | 文档 | `docs/images/` 扩充为整套真实运行截图（后台 9 张，含浅色 / 深色 / 顶部横向菜单对照），README 同步技术栈、分页架构、双主题与回归结论 |
 | 模块 | 模块目录与 `artifactId` 统一加 `boot` 前缀：`bastion-app` / `bastion-core` / `bastion-manage` → `bastion-boot-starter` / `bastion-boot-core` / `bastion-boot-manage`，与 `bastion` 仓库保持同构命名；可执行 JAR（`bastion-boot-starter.jar`）、日志文件名、Docker/脚本/README 同步更新 |
+| 认证 | RememberMe Cookie 更名为 `bastion-boot-remember-me`（与 `bastion`、`foundry` 系隔离，避免同域 localhost 多应用互相覆盖）；未配置 `BASTION_REMEMBER_ME_KEY` 时改用 `~/.bastion-boot/remember-me.key` 本地持久化签名密钥，重启后「记住我」不再失效 |
 
 ## 技术选型
 
@@ -102,7 +103,7 @@
 | 单设备登录 / 强退 | `KickoutSessionFilter`、`OnlineSessionFilter` | `maximumSessions` + `ConcurrentSessionFilter` + `SessionRegistry.expireNow()` |
 | 方法级权限 | `@RequiresPermissions`（117 处） | `@PreAuthorize("@ss.hasPermi('...')")`（管理员支持 `*:*:*` 通配） |
 | 模板按钮权限 | `shiro:hasPermission`（12 个模板 42 处） | `th:if="${@permission.isPermitted('...')}"`，保留 `permission.hasPermi` 用法 |
-| RememberMe | `CustomCookieRememberMeManager` | `TokenBasedRememberMeServices`（`remember-me` Cookie，默认 30 天） |
+| RememberMe | `CustomCookieRememberMeManager` | `TokenBasedRememberMeServices`（`bastion-boot-remember-me` Cookie，默认 30 天） |
 | 验证码 / CSRF | `CaptchaValidateFilter` / `CsrfValidateFilter` | `CaptchaService`（登录/注册接口校验）；CSRF 过滤器默认开启，前端 POST 自动携带 `X-CSRF-Token` |
 | 本地缓存 | Shiro Cache / EhCache | Caffeine（`CacheUtils` 字典/参数缓存、权限缓存、登录重试缓存） |
 | 配置项 | `shiro.*` | `bastion.security.*`（登录地址、验证码、RememberMe、最大会话数等） |
@@ -114,7 +115,7 @@
 | `bastion.security.login-url` / `unauthorized-url` / `index-url` | 登录、无权限、首页地址 | `/manage/login` / `/manage/unauth` / `/manage/index` |
 | `bastion.security.captcha-enabled` / `captcha-type` | 验证码开关与类型（math/char），可用 `BASTION_CAPTCHA_ENABLED` 覆盖 | `true` / `math` |
 | `bastion.security.remember-me-enabled` | 是否开启记住我 | `true` |
-| `bastion.security.remember-me-key` | RememberMe 签名密钥，生产务必设置固定值 `BASTION_REMEMBER_ME_KEY`；为空时每次启动随机生成 | 空 |
+| `bastion.security.remember-me-key` | RememberMe 签名密钥，生产务必设置固定值 `BASTION_REMEMBER_ME_KEY`；为空时使用本地持久化密钥 `~/.bastion-boot/remember-me.key`（可用 `BASTION_REMEMBER_ME_KEY_FILE` 指定路径，重启后复用） | 空 |
 | `bastion.security.remember-me-validity-days` | 记住我有效期（天） | `30` |
 | `bastion.security.max-session` | 同一用户最大会话数，`-1` 不限制，`1` 为单设备登录（后登录踢出前者），可用 `BASTION_MAX_SESSION` 覆盖 | `-1` |
 | `csrf.enabled` / `csrf.whites` | CSRF 校验开关与白名单（POST 需携带 `X-CSRF-Token`，登录/注册接口除外；退出登录为 POST） | `true` / `/druid` |

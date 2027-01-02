@@ -2,7 +2,6 @@ package com.bastion.framework.security;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.web.servlet.ServletListenerRegistrationBean;
@@ -136,7 +135,7 @@ public class SecurityConfig
                 .logoutSuccessUrl(loginUrl)
                 .invalidateHttpSession(true)
                 .clearAuthentication(true)
-                .deleteCookies("JSESSIONID", "SESSION", "remember-me"));
+                .deleteCookies("JSESSIONID", "SESSION", "bastion-boot-remember-me"));
 
         if (rememberMeEnabled)
         {
@@ -188,10 +187,10 @@ public class SecurityConfig
         {
             throw new IllegalStateException("生产环境必须配置 bastion.security.remember-me-key（BASTION_REMEMBER_ME_KEY）");
         }
-        String key = StringUtils.isNotEmpty(rememberMeKey) ? rememberMeKey : UUID.randomUUID().toString();
+        String key = StringUtils.isNotEmpty(rememberMeKey) ? rememberMeKey : LocalRememberMeKeyStore.loadOrCreate();
         TokenBasedRememberMeServices services = new TokenBasedRememberMeServices(key, userDetailsService);
         services.setParameter("rememberMe");
-        services.setCookieName("remember-me");
+        services.setCookieName("bastion-boot-remember-me");
         services.setTokenValiditySeconds(rememberMeValidityDays * 24 * 3600);
         return services;
     }
