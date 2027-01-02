@@ -24,6 +24,13 @@ public class BastionAccessDeniedHandler implements AccessDeniedHandler
     public void handle(HttpServletRequest request, HttpServletResponse response, AccessDeniedException accessDeniedException)
             throws IOException
     {
+        if (request.getServletPath() != null && request.getServletPath().startsWith("/manage/api/"))
+        {
+            // 前端分离接口：返回标准 403 JSON
+            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+            ServletUtils.renderString(response, "{\"code\":403,\"msg\":\"没有权限访问该资源\"}");
+            return;
+        }
         if (ServletUtils.isAjaxRequest(request))
         {
             ServletUtils.renderString(response, "{\"code\":500,\"msg\":\"没有权限访问该资源\"}");

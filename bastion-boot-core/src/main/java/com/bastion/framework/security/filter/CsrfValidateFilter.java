@@ -36,7 +36,16 @@ public class CsrfValidateFilter extends OncePerRequestFilter
                 && !StringUtils.matches(path, csrfWhites)
                 && !validateResponse(request))
         {
-            ServletUtils.renderString(response, "{\"code\":\"1\",\"msg\":\"当前请求的安全验证未通过，请刷新页面后重试。\"}");
+            if (path.startsWith("/manage/api/"))
+            {
+                // 前端分离接口：返回标准 403 JSON，便于 SPA 统一处理
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                ServletUtils.renderString(response, "{\"code\":403,\"msg\":\"当前请求的安全验证未通过，请刷新页面后重试。\"}");
+            }
+            else
+            {
+                ServletUtils.renderString(response, "{\"code\":\"1\",\"msg\":\"当前请求的安全验证未通过，请刷新页面后重试。\"}");
+            }
             return;
         }
         filterChain.doFilter(request, response);

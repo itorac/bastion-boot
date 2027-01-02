@@ -170,6 +170,16 @@ public class AjaxResult extends HashMap<String, Object>
     }
 
     /**
+     * 返回指定 HTTP 语义编码的错误消息（如 400/401/403/404）
+     */
+    public static AjaxResult error(int code, String msg)
+    {
+        AjaxResult result = AjaxResult.error(msg);
+        result.put("code", code);
+        return result;
+    }
+
+    /**
      * 返回错误消息
      *
      * @param msg 返回内容

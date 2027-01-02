@@ -24,6 +24,13 @@ public class BastionAuthenticationEntryPoint implements AuthenticationEntryPoint
     public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException)
             throws IOException
     {
+        if (request.getServletPath() != null && request.getServletPath().startsWith("/manage/api/"))
+        {
+            // 前端分离接口：返回标准 401 JSON，便于 SPA 拦截器识别并跳转登录页
+            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+            ServletUtils.renderString(response, "{\"code\":401,\"msg\":\"未登录或登录超时，请重新登录\"}");
+            return;
+        }
         if (ServletUtils.isAjaxRequest(request))
         {
             ServletUtils.renderString(response, "{\"code\":\"1\",\"msg\":\"未登录或登录超时。请重新登录\"}");
