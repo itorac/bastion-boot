@@ -38,7 +38,7 @@
 
 磐石（Bastion Boot）是一套基于 Spring Boot 构建的后台管理脚手架，内置用户、角色、部门、菜单、字典、参数、通知公告、操作日志、登录日志、在线用户、服务监控、缓存监控与连接池监控等基础能力，并提供细粒度的权限控制与数据范围隔离。
 
-项目按**多模块脚手架**组织：`bastion-core` 沉淀通用工具与框架底座，`bastion-manage` 承载后台业务与页面，`bastion-app` 作为唯一启动入口。新项目可直接基于本仓库套用、裁剪与扩展。
+项目按**多模块脚手架**组织：`bastion-boot-core` 沉淀通用工具与框架底座，`bastion-boot-manage` 承载后台业务与页面，`bastion-boot-starter` 作为唯一启动入口。新项目可直接基于本仓库套用、裁剪与扩展。
 
 ## 近期更新（2027-01-01）
 
@@ -53,6 +53,7 @@
 | 主题 | 修复服务监控 / 个人中心等原生表格在深色主题下白底灰字的问题：BS5 给 `.table` 单元格注入 `background-color: var(--bs-table-bg)`（白色），深色主题未覆盖导致对比度失效；tech CSS 统一透明化单元格背景，深浅两套主题均已校验（170 页巡检 0 失败） |
 | 清理 | 删除无模板、无调用的 `SysRoleController#selectMenuTree` 端点（原请求返回 500）；修复用户新增 / 编辑 / 授权页按钮区 `offset-sm-5 col-sm-10`（5+10 超出 12 列栅格）导致的 383px 横向溢出 |
 | 文档 | `docs/images/` 扩充为整套真实运行截图（后台 9 张，含浅色 / 深色 / 顶部横向菜单对照），README 同步技术栈、分页架构、双主题与回归结论 |
+| 模块 | 模块目录与 `artifactId` 统一加 `boot` 前缀：`bastion-app` / `bastion-core` / `bastion-manage` → `bastion-boot-starter` / `bastion-boot-core` / `bastion-boot-manage`，与 `bastion` 仓库保持同构命名；可执行 JAR（`bastion-boot-starter.jar`）、日志文件名、Docker/脚本/README 同步更新 |
 
 ## 技术选型
 
@@ -209,19 +210,19 @@ bizXxxMapper.selectPage(page, Wrappers.<BizXxx>lambdaQuery()
 
 ```
 Bastion Boot
-├── bastion-core        核心底座：通用工具 + 框架层(Spring Security 安全/AOP/配置) + 系统业务(domain/mapper/service)
-├── bastion-manage      后台管理：后台 Controller + 后台页面模板 + 静态资源
-└── bastion-app         启动入口：唯一启动类 + 全局配置，聚合 bastion-manage
+├── bastion-boot-core      核心底座：通用工具 + 框架层(Spring Security 安全/AOP/配置) + 系统业务(domain/mapper/service)
+├── bastion-boot-manage    后台管理：后台 Controller + 后台页面模板 + 静态资源
+└── bastion-boot-starter   启动入口：唯一启动类 + 全局配置，聚合 bastion-boot-manage
 ```
 
-依赖关系：`bastion-app → bastion-manage → bastion-core`。
+依赖关系：`bastion-boot-starter → bastion-boot-manage → bastion-boot-core`。
 
 | 模块 | Maven 坐标 | 产物 |
 |------|------------|------|
 | 父工程 | `com.bastion:bastion-boot:1.0.0` | `pom` |
-| 核心底座 | `com.bastion:bastion-core` | `bastion-core.jar` |
-| 后台管理 | `com.bastion:bastion-manage` | `bastion-manage.jar` |
-| 启动入口 | `com.bastion:bastion-app` | `bastion-app/target/bastion-app.jar` |
+| 核心底座 | `com.bastion:bastion-boot-core` | `bastion-boot-core.jar` |
+| 后台管理 | `com.bastion:bastion-boot-manage` | `bastion-boot-manage.jar` |
+| 启动入口 | `com.bastion:bastion-boot-starter` | `bastion-boot-starter/target/bastion-boot-starter.jar` |
 
 ## 快速开始
 
@@ -265,14 +266,14 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 ```bash
 # 需使用 JDK 25 LTS（JAVA_HOME 指向 JDK 25）
 mvn clean package -DskipTests
-java -jar bastion-app/target/bastion-app.jar
+java -jar bastion-boot-starter/target/bastion-boot-starter.jar
 ```
 
 或在 IDEA 中直接运行 `com.bastion.BastionApplication` 主类。
 
 默认账号：`admin / 123456`（演示库口令与登录口令一致，生产请修改）
 
-生产部署可使用 `bastion.sh` / `bastion.bat`（start / stop / restart / status），默认启动同目录下的 `bastion-app.jar`，已预置 G1GC、2G 堆、OOM 退出等 JVM 参数；Docker 部署见 `Dockerfile` 与 `docker-compose.yml`（`./install.sh init` 可一键生成 `.env`、构建并启动容器）。
+生产部署可使用 `bastion.sh` / `bastion.bat`（start / stop / restart / status），默认启动同目录下的 `bastion-boot-starter.jar`，已预置 G1GC、2G 堆、OOM 退出等 JVM 参数；Docker 部署见 `Dockerfile` 与 `docker-compose.yml`（`./install.sh init` 可一键生成 `.env`、构建并启动容器）。
 
 ## 脚手架复用清单
 
@@ -298,7 +299,7 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 
 > 已有数据库升级：执行 `sql/migrations/V2__bcrypt_password.sql` 扩容密码字段；建表脚本已改为 `CREATE TABLE IF NOT EXISTS`，不再带 `drop table`，可安全重跑。
 
-修改 `bastion-app/src/main/resources/application-druid.yml` 中 `master.url` 的库名（如 `bastion` 改为项目专属库名）。
+修改 `bastion-boot-starter/src/main/resources/application-druid.yml` 中 `master.url` 的库名（如 `bastion` 改为项目专属库名）。
 
 ### 3. 品牌文案
 
@@ -361,7 +362,7 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 2. 启动每个应用实例时激活 `cluster` profile 与开关：
    ```bash
    BASTION_CLUSTER_MODE=cluster REDIS_HOST=... REDIS_PORT=6379 \
-     java -jar bastion-app.jar --spring.profiles.active=druid,cluster --bastion.cluster.mode=cluster
+     java -jar bastion-boot-starter.jar --spring.profiles.active=druid,cluster --bastion.cluster.mode=cluster
    ```
 3. 所有实例指向同一 MySQL 与 Redis；`BASTION_UPLOAD_PATH` 指向共享存储；
 4. 前置负载均衡开启会话保持并非必须（会话已共享），但需透传 `X-Forwarded-For` 以便 IP 限流准确。
@@ -370,8 +371,8 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 
 ## 数据库迁移与日志
 
-- **Flyway**：`bastion-app/src/main/resources/db/migration/` 下 `V1__init.sql`（完整表结构与基础数据）、`V2__bcrypt_password.sql`（密码列扩容）。启动自动执行；对已有库配置 `baseline-on-migrate=true`、`baseline-version=1`，只会补跑 V2。手动初始化脚本仍保留于 `sql/`，`sql/bastion_schema_drop.sql` 仅开发重置用。
-- **结构化日志**：`logback-spring.xml` 输出 JSON（含 `traceId`），同时写入 `${BASTION_LOG_PATH:-./logs}/bastion-app.log` 并按天滚动；`TraceIdFilter` 写入 MDC 与响应头 `X-Request-Id`。
+- **Flyway**：`bastion-boot-starter/src/main/resources/db/migration/` 下 `V1__init.sql`（完整表结构与基础数据）、`V2__bcrypt_password.sql`（密码列扩容）。启动自动执行；对已有库配置 `baseline-on-migrate=true`、`baseline-version=1`，只会补跑 V2。手动初始化脚本仍保留于 `sql/`，`sql/bastion_schema_drop.sql` 仅开发重置用。
+- **结构化日志**：`logback-spring.xml` 输出 JSON（含 `traceId`），同时写入 `${BASTION_LOG_PATH:-./logs}/bastion-boot-starter.log` 并按天滚动；`TraceIdFilter` 写入 MDC 与响应头 `X-Request-Id`。
 - **安全响应头**：`X-Content-Type-Options: nosniff`、`X-Frame-Options: SAMEORIGIN`、`Referrer-Policy`、`Permissions-Policy`；HTTPS 环境可设 `BASTION_HSTS_ENABLED=true` 开启 HSTS（CSP 因历史内联脚本建议在前置 Nginx 按策略配置）。
 
 ## 运行参数与性能
@@ -393,14 +394,14 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 - **登录/注册入口**固定默认语言（中文），避免英文浏览器直接打开登录页变英文；通过 `?lang=en` 显式切换仍生效。进入后台后按访问环境自动识别。
 - **切换入口**：登录页与首页顶栏提供语言下拉框；切换后写入 Session 与 `bastion_lang` Cookie，后续请求持续生效。
 - **翻译来源**：
-  - 服务端校验/异常消息：`bastion-core/src/main/resources/i18n/messages.properties` 与 `messages_en.properties`（由 `MessageUtils` 按当前 Locale 解析）。
+  - 服务端校验/异常消息：`bastion-boot-core/src/main/resources/i18n/messages.properties` 与 `messages_en.properties`（由 `MessageUtils` 按当前 Locale 解析）。
   - 后台页面文案：`static/bastion/js/admin-i18n.js` 词典实时翻译（覆盖菜单、按钮、表单标签、校验提示、弹窗与表格分页）；新增页面文案可在该词典增量补充。
   - 登录/注册页品牌文案：由 `sys_config` 的 `login.*.zh` / `login.*.en` 参数提供，可在「系统管理 → 登录页配置」中维护。
   - 后台菜单/目录英文名：由 `sys_menu_i18n` 表提供，非默认语言访问时自动替换菜单名称；未配置翻译的菜单回退中文。
 
 **新增语言（如日语 `ja`）**：
 1. `application.yml` 的 `bastion.i18n.locales` 增加 `ja`（`code` / `tag` / `label`）；如需覆盖自动识别，可配置 `bastion.i18n.server-default-lang` 或 `region-languages`。
-2. `bastion-core/src/main/resources/i18n/` 增加 `messages_ja.properties`。
+2. `bastion-boot-core/src/main/resources/i18n/` 增加 `messages_ja.properties`。
 3. `static/bastion/js/admin-i18n.js` 增量补充日语词条；登录页文案按 `login.*.ja` 维护。
 
 新增语言无需修改表结构或 Java 代码（按需在 `sys_menu_i18n` 录入对应语言的菜单名即可）。当前项目只保留后台管理国际化，不包含门户 URL 前缀语言、CMS 内容多语言翻译表与多币种价格换算。
@@ -424,7 +425,7 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 - 后台国际化能力（中英文自动识别与切换、`messages*.properties` 服务端消息、`admin-i18n.js` 前端词典、`login.*.zh/en` 登录页配置）与 `bastion-dev_springboot4` 的非 CMS 部分保持一致；门户/栏目/内容多语言与多币种未迁移。
 - 生产安全加固：BCrypt 密码平滑升级（旧 MD5 首次登录自动升级）、CSRF 默认开启、POST 登出、单 IP 登录失败限流、Actuator 健康检查、生产密钥启动 fail-fast、DataScope 白名单校验与角色权限批量查询。
 - 已内置 11 个单元测试（7 个测试类：密码升级、权限通配、数据权限白名单、缓存存储、登录限流、JSON 日期一致性、MyBatis-Plus 能力）与 GitHub Actions CI（`mvn -B verify`）；本地验证执行 `mvn clean verify`。
-- 如需扩展业务能力，建议新增独立可选模块（如 `bastion-cms`、`bastion-portal`）并挂载到 `bastion-app`，避免污染核心底座。
+- 如需扩展业务能力，建议新增独立可选模块（如 `bastion-cms`、`bastion-portal`）并挂载到 `bastion-boot-starter`，避免污染核心底座。
 
 ## 验证与测试
 
@@ -445,7 +446,7 @@ mysql -uroot -p bastion < sql/bastion_data.sql
 
 ```bash
 mvn -o -B clean verify                       # 编译 + 单元测试
-java -jar bastion-app/target/bastion-app.jar # 启动后访问 http://127.0.0.1:8080/actuator/health
+java -jar bastion-boot-starter/target/bastion-boot-starter.jar # 启动后访问 http://127.0.0.1:8080/actuator/health
 ```
 
 ## 许可

@@ -3,7 +3,7 @@
 # 用法: ./install.sh [start|stop|restart|status|logs]
 
 set -e
-APP_NAME="bastion-app"
+APP_NAME="bastion-boot-starter"
 COMPOSE="docker compose"
 
 do_init() {

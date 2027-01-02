@@ -9,7 +9,7 @@
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
-    <artifactId>bastion-manage</artifactId>
+    <artifactId>bastion-boot-manage</artifactId>
 
     <description>
         后台管理模块（系统业务 + 后台 Controller + 后台页面模板与静态资源）
@@ -26,7 +26,7 @@
         <!-- 核心底座 -->
         <dependency>
             <groupId>com.bastion</groupId>
-            <artifactId>bastion-core</artifactId>
+            <artifactId>bastion-boot-core</artifactId>
         </dependency>
 
     </dependencies>

@@ -133,14 +133,14 @@
             <!-- 核心底座-->
             <dependency>
                 <groupId>com.bastion</groupId>
-                <artifactId>bastion-core</artifactId>
+                <artifactId>bastion-boot-core</artifactId>
                 <version>${bastion.version}</version>
             </dependency>
 
             <!-- 后台管理模块-->
             <dependency>
                 <groupId>com.bastion</groupId>
-                <artifactId>bastion-manage</artifactId>
+                <artifactId>bastion-boot-manage</artifactId>
                 <version>${bastion.version}</version>
             </dependency>
 
@@ -149,7 +149,7 @@
             <!-- 启动入口-->
             <dependency>
                 <groupId>com.bastion</groupId>
-                <artifactId>bastion-app</artifactId>
+                <artifactId>bastion-boot-starter</artifactId>
                 <version>${bastion.version}</version>
             </dependency>
 
@@ -157,9 +157,9 @@
     </dependencyManagement>
 
     <modules>
-        <module>bastion-core</module>
-        <module>bastion-manage</module>
-        <module>bastion-app</module>
+        <module>bastion-boot-core</module>
+        <module>bastion-boot-manage</module>
+        <module>bastion-boot-starter</module>
     </modules>
     <packaging>pom</packaging>
 

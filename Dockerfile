@@ -11,8 +11,8 @@ RUN mkdir -p /app/upload && ln -snf /usr/share/zoneinfo/$TZ /etc/localtime && ec
 
 WORKDIR /app
 
-# 构建后把 target/bastion-app.jar 复制到 build context 即可
-ARG JAR_FILE=bastion-app/target/bastion-app.jar
+# 构建后把 bastion-boot-starter/target/bastion-boot-starter.jar 复制到 build context 即可
+ARG JAR_FILE=bastion-boot-starter/target/bastion-boot-starter.jar
 COPY ${JAR_FILE} app.jar
 
 EXPOSE 8080

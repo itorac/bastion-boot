@@ -1,5 +1,5 @@
 # 多实例部署配置（启动时激活 cluster profile 并设置 BASTION_CLUSTER_MODE=cluster）
-# 示例：java -jar bastion-app.jar --spring.profiles.active=druid,cluster --bastion.cluster.mode=cluster
+# 示例：java -jar bastion-boot-starter.jar --spring.profiles.active=druid,cluster --bastion.cluster.mode=cluster
 spring:
   autoconfigure:
     exclude: []

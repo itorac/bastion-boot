@@ -37,7 +37,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: bastion-app
+    container_name: bastion-boot-starter
     restart: unless-stopped
     depends_on:
       mysql:

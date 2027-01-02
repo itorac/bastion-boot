@@ -1,6 +1,6 @@
 #!/bin/sh
 # ./bastion.sh start 启动 stop 停止 restart 重启 status 状态
-AppName=bastion-app.jar
+AppName=bastion-boot-starter.jar
 
 # JVM参数
 JVM_OPTS="-Dname=$AppName -Duser.timezone=Asia/Shanghai -Xms2048m -Xmx2048m -XX:+UseG1GC -XX:MaxGCPauseMillis=200 -XX:+HeapDumpOnOutOfMemoryError -XX:+ExitOnOutOfMemoryError -XX:+DisableExplicitGC -Djava.security.egd=file:/dev/./urandom"
